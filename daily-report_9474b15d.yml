@@ -1,0 +1,38 @@
+name: Daily Stock Report
+
+on:
+  schedule:
+    # 每天早上 8:00 (UTC+8) 執行，也就是 UTC 0:00
+    - cron: '0 0 * * *'
+  workflow_dispatch: # 允許手動觸發
+    inputs:
+      email:
+        description: 'Email to send report'
+        required: true
+        default: 'test@example.com'
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Trigger Stock Analysis
+        env:
+          RECIPIENT_EMAIL: ${{ github.event.inputs.email || secrets.RECIPIENT_EMAIL || 'test@example.com' }}
+        run: |
+          echo "Triggering stock analysis for $RECIPIENT_EMAIL"
+          
+          RESPONSE=$(curl -s -X POST https://qnz6vmg9.mule.page/api/run \
+            -H "Content-Type: application/json" \
+            -H "X-User-Email: $RECIPIENT_EMAIL" \
+            -d '{"send_email": true}')
+          
+          echo "Response: $RESPONSE"
+          
+          # 檢查是否成功
+          if echo "$RESPONSE" | grep -q '"ok":true'; then
+            echo "✓ Report triggered successfully"
+          else
+            echo "✗ Failed to trigger report"
+            exit 1
+          fi
